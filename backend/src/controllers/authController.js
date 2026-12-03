@@ -16,6 +16,14 @@ export const registerAdmin = async (req, res, next) => {
   try {
     const { name, email, password } = req.body;
 
+    // Disable public admin registration unless explicitly enabled.
+    if (process.env.ADMIN_REGISTRATION_ENABLED !== "true") {
+      return res.status(403).json({
+        success: false,
+        message: "Admin registration is currently disabled.",
+      });
+    }
+
     const existingAdmin = await Admin.findOne({ email });
 
     if (existingAdmin) {
