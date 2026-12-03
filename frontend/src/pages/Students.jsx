@@ -187,8 +187,15 @@ export default function Students() {
                     key={student._id}
                     className="transition hover:bg-slate-50"
                   >
-                    <td className="whitespace-nowrap px-6 py-4 font-medium text-slate-800">
-                      {student.firstName} {student.lastName}
+                    <td className="whitespace-nowrap px-6 py-4 font-medium">
+                      <button
+                        onClick={() =>
+                          window.location.assign(`/students/${student._id}`)
+                        }
+                        className="text-indigo-600 hover:text-indigo-800 hover:underline"
+                      >
+                        {student.firstName} {student.lastName}
+                      </button>
                     </td>
 
                     <td className="whitespace-nowrap px-6 py-4 text-slate-600">
