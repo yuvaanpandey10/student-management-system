@@ -1,17 +1,22 @@
-import { useCallback, useEffect, useState } from "react";
-import { Search, Users, ChevronLeft, ChevronRight } from "lucide-react";
+import { useState, useCallback, useEffect } from "react";
+import { Search, Users, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import toast from "react-hot-toast";
+
 import { getStudents } from "../services/studentService";
+import StudentForm from "../components/students/StudentForm";
 
 export default function Students() {
   const [students, setStudents] = useState([]);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [showForm, setShowForm] = useState(false);
+
   const [pagination, setPagination] = useState({
     total: 0,
     totalPages: 1,
     limit: 10,
   });
+
   const [loading, setLoading] = useState(true);
 
   const fetchStudents = useCallback(async () => {
@@ -34,6 +39,7 @@ export default function Students() {
       const meta = response.pagination ?? response.data?.pagination ?? {};
 
       setStudents(Array.isArray(records) ? records : []);
+
       setPagination({
         total: meta.total ?? meta.totalStudents ?? records.length,
         totalPages: meta.totalPages ?? meta.pages ?? 1,
@@ -58,6 +64,7 @@ export default function Students() {
 
   return (
     <div className="space-y-6">
+      {/* Page heading and Add Student button */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-bold text-slate-800">Students</h2>
@@ -66,20 +73,32 @@ export default function Students() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-lg bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200">
-          <Users size={20} className="text-indigo-600" />
-          <span className="text-sm text-slate-600">
-            Total: <strong>{pagination.total}</strong>
-          </span>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2 rounded-lg bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200">
+            <Users size={20} className="text-indigo-600" />
+            <span className="text-sm text-slate-600">
+              Total: <strong>{pagination.total}</strong>
+            </span>
+          </div>
+
+          <button
+            onClick={() => setShowForm(true)}
+            className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-3 text-sm font-medium text-white hover:bg-indigo-700"
+          >
+            <Plus size={18} />
+            Add Student
+          </button>
         </div>
       </div>
 
+      {/* Search */}
       <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
         <div className="relative max-w-md">
           <Search
             size={18}
             className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
           />
+
           <input
             type="text"
             value={search}
@@ -90,6 +109,7 @@ export default function Students() {
         </div>
       </div>
 
+      {/* Students table */}
       <div className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -131,15 +151,19 @@ export default function Students() {
                     <td className="whitespace-nowrap px-6 py-4 font-medium text-slate-800">
                       {student.firstName} {student.lastName}
                     </td>
+
                     <td className="whitespace-nowrap px-6 py-4 text-slate-600">
                       {student.admissionNumber || "—"}
                     </td>
+
                     <td className="whitespace-nowrap px-6 py-4 text-slate-600">
                       {student.email || "—"}
                     </td>
+
                     <td className="whitespace-nowrap px-6 py-4 text-slate-600">
                       {student.phone || "—"}
                     </td>
+
                     <td className="whitespace-nowrap px-6 py-4 text-slate-600">
                       {student.className || student.class || "—"}
                     </td>
@@ -150,6 +174,7 @@ export default function Students() {
           </table>
         </div>
 
+        {/* Pagination */}
         <div className="flex items-center justify-between border-t border-slate-100 px-6 py-4">
           <p className="text-sm text-slate-500">
             Page {page} of {Math.max(1, pagination.totalPages)}
@@ -180,6 +205,14 @@ export default function Students() {
           </div>
         </div>
       </div>
+
+      {/* Add Student modal */}
+      {showForm && (
+        <StudentForm
+          onClose={() => setShowForm(false)}
+          onSuccess={fetchStudents}
+        />
+      )}
     </div>
   );
 }
