@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 // Admin registration validation
-export const registerAdminSchema = z.object({
+export const registerAdminSchema = z.strictObject({
   name: z
     .string()
     .trim()
@@ -25,7 +25,7 @@ export const registerAdminSchema = z.object({
 });
 
 // Admin login validation
-export const loginAdminSchema = z.object({
+export const loginAdminSchema = z.strictObject({
   email: z
     .string()
     .trim()
