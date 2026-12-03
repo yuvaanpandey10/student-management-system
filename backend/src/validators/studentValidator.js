@@ -5,7 +5,7 @@ const optionalEmail = z.preprocess(
   z.string().trim().email("Invalid email address.").max(254).optional(),
 );
 
-export const createStudentSchema = z.object({
+export const createStudentSchema = z.strictObject({
   admissionNumber: z
     .string()
     .trim()
@@ -21,7 +21,10 @@ export const createStudentSchema = z.object({
 
   phone: z.string().trim().max(20).optional(),
 
-  dateOfBirth: z.coerce.date().optional(),
+  dateOfBirth: z.preprocess(
+    (value) => (value === "" || value === null ? undefined : value),
+    z.coerce.date().optional(),
+  ),
 
   gender: z.enum(["male", "female", "other", "prefer_not_to_say"]).optional(),
 

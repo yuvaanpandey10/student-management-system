@@ -59,7 +59,17 @@ app.use((req, res) => {
 app.use((err, req, res, next) => {
   console.error(err);
 
-  res.status(500).json({
+  // Handle Mongoose validation errors
+  if (err.name === "ValidationError") {
+    return res.status(400).json({
+      success: false,
+      message: "Validation failed.",
+      errors: Object.values(err.errors).map((error) => error.message),
+    });
+  }
+
+  // Handle other unexpected errors
+  return res.status(500).json({
     success: false,
     message: "Internal server error",
   });
