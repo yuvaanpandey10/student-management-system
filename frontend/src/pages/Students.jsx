@@ -1,15 +1,27 @@
 import { useState, useCallback, useEffect } from "react";
-import { Search, Users, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import {
+  Search,
+  Users,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import toast from "react-hot-toast";
 
-import { getStudents } from "../services/studentService";
+import { getStudents, deleteStudent } from "../services/studentService";
+
 import StudentForm from "../components/students/StudentForm";
+import EditStudentForm from "../components/students/EditStudentForm";
 
 export default function Students() {
   const [students, setStudents] = useState([]);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
+  const [editingStudent, setEditingStudent] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
 
   const [pagination, setPagination] = useState({
     total: 0,
@@ -62,9 +74,35 @@ export default function Students() {
     setPage(1);
   };
 
+  const handleDelete = async (student) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete ${student.firstName} ${student.lastName}?`,
+    );
+
+    if (!confirmed) return;
+
+    setDeletingId(student._id);
+
+    try {
+      await deleteStudent(student._id);
+
+      toast.success("Student deleted successfully!");
+
+      if (students.length === 1 && page > 1) {
+        setPage((current) => current - 1);
+      } else {
+        fetchStudents();
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to delete student");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
-      {/* Page heading and Add Student button */}
+      {/* Page heading */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-bold text-slate-800">Students</h2>
@@ -120,6 +158,7 @@ export default function Students() {
                 <th className="px-6 py-4">Email</th>
                 <th className="px-6 py-4">Phone</th>
                 <th className="px-6 py-4">Class</th>
+                <th className="px-6 py-4">Actions</th>
               </tr>
             </thead>
 
@@ -127,7 +166,7 @@ export default function Students() {
               {loading ? (
                 <tr>
                   <td
-                    colSpan="5"
+                    colSpan="6"
                     className="px-6 py-12 text-center text-slate-500"
                   >
                     Loading students...
@@ -136,7 +175,7 @@ export default function Students() {
               ) : students.length === 0 ? (
                 <tr>
                   <td
-                    colSpan="5"
+                    colSpan="6"
                     className="px-6 py-12 text-center text-slate-500"
                   >
                     No students found.
@@ -166,6 +205,27 @@ export default function Students() {
 
                     <td className="whitespace-nowrap px-6 py-4 text-slate-600">
                       {student.className || student.class || "—"}
+                    </td>
+
+                    <td className="whitespace-nowrap px-6 py-4">
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => setEditingStudent(student)}
+                          className="rounded-lg p-2 text-indigo-600 hover:bg-indigo-50"
+                          title="Edit student"
+                        >
+                          <Pencil size={17} />
+                        </button>
+
+                        <button
+                          onClick={() => handleDelete(student)}
+                          disabled={deletingId === student._id}
+                          className="rounded-lg p-2 text-red-600 hover:bg-red-50 disabled:opacity-50"
+                          title="Delete student"
+                        >
+                          <Trash2 size={17} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -210,6 +270,15 @@ export default function Students() {
       {showForm && (
         <StudentForm
           onClose={() => setShowForm(false)}
+          onSuccess={fetchStudents}
+        />
+      )}
+
+      {/* Edit Student modal */}
+      {editingStudent && (
+        <EditStudentForm
+          student={editingStudent}
+          onClose={() => setEditingStudent(null)}
           onSuccess={fetchStudents}
         />
       )}
