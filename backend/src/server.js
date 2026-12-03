@@ -4,6 +4,7 @@ import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import connectDB from "./config/db.js";
+import authRoutes from "./routes/authRoutes.js";
 
 await connectDB();
 
@@ -31,6 +32,7 @@ app.use(
   }),
 );
 
+// Health check
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     success: true,
@@ -38,6 +40,10 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+// Authentication routes
+app.use("/api/auth", authRoutes);
+
+// 404 handler
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -45,6 +51,7 @@ app.use((req, res) => {
   });
 });
 
+// Global error handler
 app.use((err, req, res, next) => {
   console.error(err);
 
