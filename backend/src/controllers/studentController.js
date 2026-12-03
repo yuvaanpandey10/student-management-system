@@ -24,14 +24,77 @@ export const createStudent = async (req, res, next) => {
 };
 
 // Get all students
+
 export const getStudents = async (req, res, next) => {
   try {
-    const students = await Student.find().sort({ createdAt: -1 });
+    const page = Number(req.query.page || 1);
+    const limit = Number(req.query.limit || 10);
+    const search = (req.query.search || "").trim();
+
+    // Validate pagination parameters
+    if (
+      !Number.isInteger(page) ||
+      !Number.isInteger(limit) ||
+      page < 1 ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid pagination parameters.",
+      });
+    }
+
+    if (search.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: "Search query cannot exceed 100 characters.",
+      });
+    }
+
+    // Escape special regex characters
+    const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+    // Build search filter
+    const filter = search
+      ? {
+          $or: [
+            { firstName: { $regex: escapedSearch, $options: "i" } },
+            { lastName: { $regex: escapedSearch, $options: "i" } },
+            { email: { $regex: escapedSearch, $options: "i" } },
+            {
+              admissionNumber: {
+                $regex: escapedSearch,
+                $options: "i",
+              },
+            },
+          ],
+        }
+      : {};
+
+    const skip = (page - 1) * limit;
+
+    // Fetch students and total count
+    const [students, totalStudents] = await Promise.all([
+      Student.find(filter)
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(skip)
+        .limit(limit),
+
+      Student.countDocuments(filter),
+    ]);
 
     return res.status(200).json({
       success: true,
-      count: students.length,
-      data: { students },
+      data: {
+        students,
+        pagination: {
+          totalStudents,
+          currentPage: page,
+          totalPages: Math.ceil(totalStudents / limit),
+          pageSize: limit,
+        },
+      },
     });
   } catch (error) {
     next(error);
