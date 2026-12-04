@@ -9,6 +9,9 @@ import {
   getStudentById,
   updateStudent,
   deleteStudent,
+  getPhotoUploadUrl,
+  savePhotoKey,
+  getPhotoViewUrl,
 } from "../controllers/studentController.js";
 
 import {
@@ -26,6 +29,17 @@ router.post("/", validate(createStudentSchema), createStudent);
 
 // Get all students
 router.get("/", getStudents);
+
+// ---------- Student photo (S3) ----------
+
+// Get a temporary link to upload a photo
+router.post("/:id/photo/upload-url", getPhotoUploadUrl);
+
+// Save the photo file name after the upload finished
+router.patch("/:id/photo", savePhotoKey);
+
+// Get a temporary link to view the photo
+router.get("/:id/photo/view-url", getPhotoViewUrl);
 
 // Get a single student
 router.get("/:id", getStudentById);
