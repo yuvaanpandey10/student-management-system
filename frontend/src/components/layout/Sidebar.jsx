@@ -9,7 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../../context/useAuth";
-import { overlayMotion, springTransition } from "../../motion";
+import { drawerTransition, overlayMotion } from "../../motion";
 
 const navigation = [
   {
@@ -54,7 +54,7 @@ export default function Sidebar({ isOpen, onClose }) {
 
       <m.aside
         animate={{ x: isOpen || isDesktop ? 0 : "-100%" }}
-        transition={springTransition}
+        transition={drawerTransition}
         aria-hidden={!isOpen && !isDesktop}
         inert={!isOpen && !isDesktop}
         className="fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-slate-900 text-white"
