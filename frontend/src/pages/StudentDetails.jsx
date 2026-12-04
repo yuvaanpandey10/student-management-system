@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import EditStudentForm from "../components/students/EditStudentForm";
+import StudentPhoto from "../components/students/StudentPhoto";
 import { deleteStudent, getStudentById } from "../services/studentService";
 import { dialogMotion, overlayMotion } from "../motion";
 
@@ -162,9 +163,11 @@ export default function StudentDetails() {
             <div className="bg-gradient-to-r from-blue-700 to-indigo-700 px-5 py-7 text-white sm:px-8 sm:py-9">
               <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-4">
-                  <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/20">
-                    <UserRound size={31} />
-                  </div>
+                  <StudentPhoto
+                    key={student._id}
+                    student={student}
+                    variant="hero"
+                  />
                   <div>
                     <p className="text-sm font-medium text-blue-100">
                       Student profile

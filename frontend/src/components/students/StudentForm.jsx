@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { m } from "motion/react";
 import toast from "react-hot-toast";
+import StudentPhoto from "./StudentPhoto";
 import {
   createStudent,
   updateStudent,
@@ -163,6 +164,20 @@ export default function StudentForm({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6 px-5 py-6 sm:px-7">
+          {isEditing && (
+            <section className="flex flex-col gap-4 rounded-xl border border-slate-100 bg-slate-50 p-4 sm:flex-row sm:items-center">
+              <StudentPhoto key={student._id} student={student} />
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">
+                  Profile photo
+                </h3>
+                <p className="mt-1 text-sm leading-6 text-slate-500">
+                  Upload a JPEG, PNG or WebP image up to 2 MB.
+                </p>
+              </div>
+            </section>
+          )}
+
           <div className="grid gap-4 sm:grid-cols-2">
             {fields.map((field) => (
               <label
