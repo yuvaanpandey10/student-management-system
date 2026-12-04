@@ -115,7 +115,7 @@ export default function Dashboard() {
           return (
             <div
               key={stat.title}
-              className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+              className="hover-lift rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
             >
               <div className="flex items-center justify-between">
                 <div>

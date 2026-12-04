@@ -373,13 +373,13 @@ export default function Students() {
         />
       )}
       {deletingStudent && (
-        <div className="fixed inset-0 z-[60] grid place-items-center bg-slate-950/45 p-4 backdrop-blur-sm">
+        <div className="modal-backdrop fixed inset-0 z-[60] grid place-items-center bg-slate-950/45 p-4 backdrop-blur-sm">
           <section
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="delete-student-title"
             aria-describedby="delete-student-description"
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+            className="modal-enter w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
           >
             <div className="grid h-11 w-11 place-items-center rounded-xl bg-rose-50 text-rose-700">
               <Trash2 size={20} />

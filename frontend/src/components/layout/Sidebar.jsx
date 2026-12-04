@@ -26,15 +26,16 @@ export default function Sidebar({ isOpen, onClose }) {
 
   return (
     <>
-      {isOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
-          onClick={onClose}
-        />
-      )}
+      <div
+        aria-hidden="true"
+        className={`sidebar-backdrop fixed inset-0 z-40 bg-slate-950/45 lg:hidden ${
+          isOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
+        }`}
+        onClick={onClose}
+      />
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-slate-900 text-white transition-transform duration-300 lg:translate-x-0 ${
+        className={`sidebar-panel fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-slate-900 text-white lg:translate-x-0 ${
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >

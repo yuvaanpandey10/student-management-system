@@ -51,7 +51,9 @@ export default function AdminLayout() {
         </header>
 
         <main className="p-5 sm:p-8">
-          <Outlet />
+          <div key={location.pathname} className="page-enter">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

@@ -122,7 +122,7 @@ export default function StudentForm({
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-slate-950/45 p-3 backdrop-blur-sm sm:p-6"
+      className="modal-backdrop fixed inset-0 z-50 grid place-items-center bg-slate-950/45 p-3 backdrop-blur-sm sm:p-6"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !loading) onClose();
       }}
@@ -131,7 +131,7 @@ export default function StudentForm({
         role="dialog"
         aria-modal="true"
         aria-labelledby="student-form-title"
-        className="max-h-[min(90vh,850px)] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+        className="modal-enter max-h-[min(90vh,850px)] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
       >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white/95 px-5 py-4 backdrop-blur sm:px-7">
           <div>
