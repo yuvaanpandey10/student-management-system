@@ -80,9 +80,9 @@ export default function Dashboard() {
     <div className="space-y-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">Dashboard</h1>
+          <h1 className="text-2xl font-bold text-slate-800">At a glance</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Welcome to your Student Management System.
+            A live view of student registrations and recent activity.
           </p>
         </div>
 
@@ -178,6 +178,16 @@ export default function Dashboard() {
                     className="px-6 py-10 text-center text-slate-500"
                   >
                     Loading students...
+                  </td>
+                </tr>
+              ) : error ? (
+                <tr>
+                  <td
+                    colSpan="4"
+                    className="px-6 py-10 text-center text-sm text-slate-500"
+                  >
+                    Recent student data is unavailable. Use Refresh to try
+                    again.
                   </td>
                 </tr>
               ) : students.length === 0 ? (
