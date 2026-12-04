@@ -216,9 +216,10 @@ export default function Students() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-left text-sm">
+              <table className="w-full min-w-[820px] text-left text-sm">
                 <thead className="bg-slate-50/80 text-xs font-semibold uppercase tracking-wide text-slate-500">
                   <tr>
+                    <th scope="col" className="w-16 px-4 py-3.5 text-center">S.N.</th>
                     <th scope="col" className="px-6 py-3.5">Student</th>
                     <th scope="col" className="px-6 py-3.5">Admission no.</th>
                     <th scope="col" className="px-6 py-3.5">Email</th>
@@ -230,7 +231,7 @@ export default function Students() {
                 <tbody className="divide-y divide-slate-100">
                   {loading ? (
                     <tr>
-                      <td colSpan={6} className="px-6 py-16 text-center">
+                      <td colSpan={7} className="px-6 py-16 text-center">
                         <span
                           className="mx-auto block h-7 w-7 animate-spin rounded-full border-[3px] border-blue-100 border-t-blue-600"
                           role="status"
@@ -243,7 +244,7 @@ export default function Students() {
                     </tr>
                   ) : students.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-6 py-16 text-center">
+                      <td colSpan={7} className="px-6 py-16 text-center">
                         <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-500">
                           <GraduationCap size={24} />
                         </div>
@@ -267,11 +268,14 @@ export default function Students() {
                       </td>
                     </tr>
                   ) : (
-                    students.map((student) => (
+                    students.map((student, index) => (
                       <tr
                         key={student._id}
                         className="transition-colors hover:bg-slate-50/70"
                       >
+                        <td className="px-4 py-4 text-center text-xs font-medium tabular-nums text-slate-400">
+                          {(page - 1) * pageSize + index + 1}
+                        </td>
                         <td className="whitespace-nowrap px-6 py-4">
                           <div className="flex items-center gap-3">
                             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-blue-50 text-xs font-bold uppercase text-blue-700">
