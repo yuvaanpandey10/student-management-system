@@ -1,30 +1,75 @@
-import { useState } from "react";
-import { createStudent } from "../../services/studentService";
-import toast from "react-hot-toast";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
+import toast from "react-hot-toast";
+import {
+  createStudent,
+  updateStudent,
+} from "../../services/studentService";
 
-const initialForm = {
+const emptyStudent = {
+  admissionNumber: "",
   firstName: "",
   lastName: "",
   email: "",
   phone: "",
-  admissionNumber: "",
   dateOfBirth: "",
   gender: "",
-  className: "",
+  grade: "",
   address: "",
+  guardianName: "",
+  guardianPhone: "",
+  status: "active",
 };
 
-export default function StudentForm({ onClose, onSuccess }) {
-  const [formData, setFormData] = useState(initialForm);
+const fields = [
+  { name: "firstName", label: "First name", required: true, maxLength: 50 },
+  { name: "lastName", label: "Last name", required: true, maxLength: 50 },
+  {
+    name: "admissionNumber",
+    label: "Admission number",
+    required: true,
+    maxLength: 30,
+  },
+  { name: "email", label: "Email", type: "email", maxLength: 254 },
+  { name: "phone", label: "Phone", type: "tel", maxLength: 20 },
+  { name: "dateOfBirth", label: "Date of birth", type: "date" },
+  { name: "grade", label: "Class / grade", maxLength: 50 },
+  { name: "guardianName", label: "Guardian name", maxLength: 100 },
+  { name: "guardianPhone", label: "Guardian phone", type: "tel", maxLength: 20 },
+];
+
+const inputClass =
+  "mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10";
+
+export default function StudentForm({
+  student,
+  onClose,
+  onSuccess,
+}) {
+  const isEditing = Boolean(student);
+  const [formData, setFormData] = useState(() => ({
+    ...emptyStudent,
+    ...student,
+    dateOfBirth: student?.dateOfBirth
+      ? new Date(student.dateOfBirth).toISOString().slice(0, 10)
+      : "",
+    gender: student?.gender || "",
+    status: student?.status || "active",
+  }));
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape" && !loading) onClose();
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [loading, onClose]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
-    setFormData((previous) => ({
-      ...previous,
-      [name]: value,
-    }));
+    setFormData((previous) => ({ ...previous, [name]: value }));
   };
 
   const handleSubmit = async (event) => {
@@ -32,188 +77,181 @@ export default function StudentForm({ onClose, onSuccess }) {
     setLoading(true);
 
     try {
-      await createStudent(formData);
-      toast.success("Student registered successfully!");
-      onSuccess();
+      if (isEditing) {
+        await updateStudent(student._id, formData);
+      } else {
+        await createStudent(formData);
+      }
+
+      toast.success(isEditing ? "Student updated." : "Student added.");
+      await onSuccess();
       onClose();
     } catch (error) {
       toast.error(
-        error.response?.data?.message || "Failed to register student",
+        error.response?.data?.message ||
+          `Unable to ${isEditing ? "update" : "add"} this student.`,
       );
     } finally {
       setLoading(false);
     }
   };
 
-  const inputClass =
-    "w-full rounded-lg border border-slate-200 px-4 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-slate-100 p-6">
+    <div
+      className="fixed inset-0 z-50 grid place-items-center bg-slate-950/45 p-3 backdrop-blur-sm sm:p-6"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !loading) onClose();
+      }}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="student-form-title"
+        className="max-h-[min(90vh,850px)] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+      >
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white/95 px-5 py-4 backdrop-blur sm:px-7">
           <div>
-            <h2 className="text-xl font-bold text-slate-800">
-              Add New Student
+            <h2
+              id="student-form-title"
+              className="text-lg font-semibold text-slate-900"
+            >
+              {isEditing ? "Edit student" : "Add a student"}
             </h2>
             <p className="mt-1 text-sm text-slate-500">
-              Enter the student's information below.
+              {isEditing
+                ? "Update the student record and save your changes."
+                : "Enter the student and guardian details below."}
             </p>
           </div>
-
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
-            aria-label="Close form"
+            disabled={loading}
+            aria-label="Close student form"
+            className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-600"
           >
             <X size={20} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5 p-6">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                First Name *
+        <form onSubmit={handleSubmit} className="space-y-6 px-5 py-6 sm:px-7">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {fields.map((field) => (
+              <label
+                key={field.name}
+                htmlFor={field.name}
+                className="text-sm font-medium text-slate-700"
+              >
+                {field.label}
+                {field.required && <span className="text-rose-600"> *</span>}
+                <input
+                  id={field.name}
+                  name={field.name}
+                  type={field.type || "text"}
+                  value={formData[field.name] || ""}
+                  onChange={handleChange}
+                  required={field.required}
+                  maxLength={field.maxLength}
+                  max={field.type === "date" ? new Date().toISOString().slice(0, 10) : undefined}
+                  autoComplete={
+                    field.name === "email"
+                      ? "email"
+                      : field.name === "phone"
+                        ? "tel"
+                        : "off"
+                  }
+                  className={inputClass}
+                />
               </label>
-              <input
-                name="firstName"
-                value={formData.firstName}
-                onChange={handleChange}
-                className={inputClass}
-                required
-              />
-            </div>
+            ))}
 
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                Last Name *
-              </label>
-              <input
-                name="lastName"
-                value={formData.lastName}
-                onChange={handleChange}
-                className={inputClass}
-                required
-              />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                Email *
-              </label>
-              <input
-                type="email"
-                name="email"
-                value={formData.email}
-                onChange={handleChange}
-                className={inputClass}
-                required
-              />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                Phone
-              </label>
-              <input
-                name="phone"
-                value={formData.phone}
-                onChange={handleChange}
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                Admission Number *
-              </label>
-              <input
-                name="admissionNumber"
-                value={formData.admissionNumber}
-                onChange={handleChange}
-                className={inputClass}
-                required
-              />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                Date of Birth
-              </label>
-              <input
-                type="date"
-                name="dateOfBirth"
-                value={formData.dateOfBirth}
-                onChange={handleChange}
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                Gender
-              </label>
+            <label
+              htmlFor="gender"
+              className="text-sm font-medium text-slate-700"
+            >
+              Gender
               <select
+                id="gender"
                 name="gender"
                 value={formData.gender}
                 onChange={handleChange}
                 className={inputClass}
               >
-                <option value="">Select gender</option>
-                <option value="Male">Male</option>
-                <option value="Female">Female</option>
-                <option value="Other">Other</option>
+                <option value="">Not specified</option>
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+                <option value="other">Other</option>
+                <option value="prefer_not_to_say">Prefer not to say</option>
               </select>
-            </div>
+            </label>
 
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                Class
-              </label>
-              <input
-                name="className"
-                value={formData.className}
+            <label
+              htmlFor="status"
+              className="text-sm font-medium text-slate-700"
+            >
+              Student status
+              <select
+                id="status"
+                name="status"
+                value={formData.status}
                 onChange={handleChange}
                 className={inputClass}
-                placeholder="e.g. Grade 10"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700">
-              Address
+              >
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+                <option value="graduated">Graduated</option>
+                <option value="suspended">Suspended</option>
+              </select>
             </label>
-            <textarea
-              name="address"
-              value={formData.address}
-              onChange={handleChange}
-              className={inputClass}
-              rows="3"
-            />
           </div>
 
-          <div className="flex justify-end gap-3 border-t border-slate-100 pt-5">
+          <label
+            htmlFor="address"
+            className="block text-sm font-medium text-slate-700"
+          >
+            Address
+            <textarea
+              id="address"
+              name="address"
+              value={formData.address || ""}
+              onChange={handleChange}
+              rows={3}
+              maxLength={500}
+              className={`${inputClass} resize-y`}
+            />
+          </label>
+
+          <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-slate-200 px-5 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50"
+              disabled={loading}
+              className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
             >
               Cancel
             </button>
-
             <button
               type="submit"
               disabled={loading}
-              className="rounded-lg bg-indigo-600 px-5 py-3 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {loading ? "Saving..." : "Register Student"}
+              {loading && (
+                <span
+                  className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
+                  aria-hidden="true"
+                />
+              )}
+              {loading
+                ? isEditing
+                  ? "Saving changes…"
+                  : "Adding student…"
+                : isEditing
+                  ? "Save changes"
+                  : "Add student"}
             </button>
           </div>
         </form>
-      </div>
+      </section>
     </div>
   );
 }

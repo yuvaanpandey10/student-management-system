@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Users, UserPlus, ArrowRight, GraduationCap } from "lucide-react";
+import {
+  Users,
+  UserPlus,
+  ArrowRight,
+  GraduationCap,
+  RefreshCw,
+} from "lucide-react";
 import toast from "react-hot-toast";
 import { getStudents } from "../services/studentService";
 
@@ -8,150 +14,159 @@ export default function Dashboard() {
   const [students, setStudents] = useState([]);
   const [totalStudents, setTotalStudents] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        const response = await getStudents({
-          page: 1,
-          limit: 5,
-        });
+    let active = true;
 
-        const records =
-          response.data?.students ??
-          response.data?.data ??
-          response.data ??
-          response.students ??
-          [];
-
-        const meta = response.pagination ?? response.data?.pagination ?? {};
-
-        setStudents(Array.isArray(records) ? records : []);
-        setTotalStudents(meta.total ?? meta.totalStudents ?? records.length);
-      } catch (error) {
-        toast.error(
-          error.response?.data?.message || "Failed to load dashboard data",
+    getStudents({ page: 1, limit: 5 })
+      .then((response) => {
+        if (!active) return;
+        setStudents(response.data.students);
+        setTotalStudents(response.data.pagination.totalStudents);
+        setError("");
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err.response?.data?.message || "Unable to load dashboard information.",
         );
-      } finally {
-        setLoading(false);
-      }
-    };
+        toast.error("Failed to load dashboard data");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-    fetchDashboardData();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [refreshKey]);
+
+  const refreshDashboard = () => {
+    setLoading(true);
+    setError("");
+    setRefreshKey((current) => current + 1);
+  };
+
+  const formatDate = (date) => {
+    if (!date) return "—";
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) return "—";
+
+    return parsedDate.toLocaleDateString();
+  };
+
+  const stats = [
+    {
+      title: "Total Students",
+      value: totalStudents,
+      description: "Students registered in the system",
+      icon: Users,
+      color: "bg-blue-100 text-blue-600",
+    },
+    {
+      title: "Recent students",
+      value: students.length,
+      description: "Latest records shown in this summary",
+      icon: UserPlus,
+      color: "bg-emerald-100 text-emerald-600",
+    },
+  ];
 
   return (
     <div className="space-y-8">
-      {/* Welcome */}
-      <div>
-        <h2 className="text-2xl font-bold text-slate-800">
-          Dashboard Overview
-        </h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Welcome to your Student Management System.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800">Dashboard</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Welcome to your Student Management System.
+          </p>
+        </div>
+
+        <button
+          onClick={refreshDashboard}
+          disabled={loading}
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+          Refresh
+        </button>
       </div>
 
-      {/* Statistics */}
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-slate-500">
-                Total Students
-              </p>
-
-              <h3 className="mt-3 text-3xl font-bold text-slate-800">
-                {loading ? "..." : totalStudents}
-              </h3>
-            </div>
-
-            <div className="rounded-xl bg-indigo-100 p-4 text-indigo-600">
-              <Users size={26} />
-            </div>
-          </div>
-
-          <p className="mt-4 text-sm text-slate-500">
-            Registered students in the system
-          </p>
-        </div>
-
-        <div className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-slate-500">
-                Recent Registrations
-              </p>
-
-              <h3 className="mt-3 text-3xl font-bold text-slate-800">
-                {loading ? "..." : students.length}
-              </h3>
-            </div>
-
-            <div className="rounded-xl bg-emerald-100 p-4 text-emerald-600">
-              <UserPlus size={26} />
-            </div>
-          </div>
-
-          <p className="mt-4 text-sm text-slate-500">
-            Students displayed in the recent list
-          </p>
-        </div>
-
-        <div className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-slate-500">
-                Student Management
-              </p>
-
-              <h3 className="mt-3 text-xl font-bold text-slate-800">
-                Manage Records
-              </h3>
-            </div>
-
-            <div className="rounded-xl bg-amber-100 p-4 text-amber-600">
-              <GraduationCap size={26} />
-            </div>
-          </div>
-
-          <Link
-            to="/students"
-            className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-indigo-600 hover:text-indigo-800"
+      {error && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          {error}
+          <button
+            onClick={refreshDashboard}
+            className="ml-2 font-semibold underline"
           >
-            Open Students <ArrowRight size={16} />
-          </Link>
+            Try again
+          </button>
         </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        {stats.map((stat) => {
+          const Icon = stat.icon;
+
+          return (
+            <div
+              key={stat.title}
+              className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-slate-500">
+                    {stat.title}
+                  </p>
+
+                  <p className="mt-2 text-3xl font-bold text-slate-800">
+                    {loading ? "…" : error ? "—" : stat.value}
+                  </p>
+                </div>
+
+                <div className={`rounded-xl p-3 ${stat.color}`}>
+                  <Icon size={24} />
+                </div>
+              </div>
+
+              <p className="mt-4 text-sm text-slate-500">{stat.description}</p>
+            </div>
+          );
+        })}
       </div>
 
-      {/* Recent Students */}
-      <div className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
-        <div className="flex items-center justify-between border-b border-slate-100 p-6">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex flex-col gap-3 border-b border-slate-200 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h3 className="text-lg font-bold text-slate-800">
+            <h2 className="text-lg font-semibold text-slate-800">
               Recent Students
-            </h3>
-
+            </h2>
             <p className="mt-1 text-sm text-slate-500">
-              Recently registered students
+              The latest student registrations.
             </p>
           </div>
 
           <Link
             to="/students"
-            className="text-sm font-medium text-indigo-600 hover:underline"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 hover:text-blue-700"
           >
-            View All
+            View all students
+            <ArrowRight size={16} />
           </Link>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full min-w-[650px] text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase text-slate-500">
               <tr>
-                <th className="px-6 py-4">Student Name</th>
-                <th className="px-6 py-4">Admission Number</th>
-                <th className="px-6 py-4">Email</th>
+                <th className="px-6 py-4 font-semibold">Student Name</th>
+                <th className="px-6 py-4 font-semibold">Admission Number</th>
+                <th className="px-6 py-4 font-semibold">Email</th>
+                <th className="px-6 py-4 font-semibold">Registration Date</th>
               </tr>
             </thead>
 
@@ -159,7 +174,7 @@ export default function Dashboard() {
               {loading ? (
                 <tr>
                   <td
-                    colSpan="3"
+                    colSpan="4"
                     className="px-6 py-10 text-center text-slate-500"
                   >
                     Loading students...
@@ -168,17 +183,37 @@ export default function Dashboard() {
               ) : students.length === 0 ? (
                 <tr>
                   <td
-                    colSpan="3"
+                    colSpan="4"
                     className="px-6 py-10 text-center text-slate-500"
                   >
+                    <GraduationCap
+                      size={32}
+                      className="mx-auto mb-2 text-slate-300"
+                    />
                     No students registered yet.
+                    <div className="mt-3">
+                      <Link
+                        to="/students"
+                        className="font-semibold text-blue-600 hover:underline"
+                      >
+                        Add your first student
+                      </Link>
+                    </div>
                   </td>
                 </tr>
               ) : (
                 students.map((student) => (
-                  <tr key={student._id} className="hover:bg-slate-50">
+                  <tr
+                    key={student._id}
+                    className="transition hover:bg-slate-50"
+                  >
                     <td className="whitespace-nowrap px-6 py-4 font-medium text-slate-800">
-                      {student.firstName} {student.lastName}
+                      <Link
+                        to={`/students/${student._id}`}
+                        className="hover:text-blue-600"
+                      >
+                        {student.firstName} {student.lastName}
+                      </Link>
                     </td>
 
                     <td className="whitespace-nowrap px-6 py-4 text-slate-600">
@@ -187,6 +222,10 @@ export default function Dashboard() {
 
                     <td className="whitespace-nowrap px-6 py-4 text-slate-600">
                       {student.email || "—"}
+                    </td>
+
+                    <td className="whitespace-nowrap px-6 py-4 text-slate-600">
+                      {formatDate(student.createdAt)}
                     </td>
                   </tr>
                 ))

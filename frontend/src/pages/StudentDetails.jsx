@@ -1,117 +1,283 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, UserRound } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  Mail,
+  MapPin,
+  Pencil,
+  Phone,
+  Trash2,
+  UserRound,
+} from "lucide-react";
 import toast from "react-hot-toast";
-import { getStudentById } from "../services/studentService";
+import EditStudentForm from "../components/students/EditStudentForm";
+import { deleteStudent, getStudentById } from "../services/studentService";
+
+const formatDate = (value) => {
+  if (!value) return "Not provided";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Not provided"
+    : new Intl.DateTimeFormat(undefined, {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      }).format(date);
+};
+
+const displayGender = (gender) => {
+  if (!gender) return "Not provided";
+  if (gender === "prefer_not_to_say") return "Prefer not to say";
+  return gender.charAt(0).toUpperCase() + gender.slice(1);
+};
 
 export default function StudentDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-
   const [student, setStudent] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    const fetchStudent = async () => {
-      try {
-        const response = await getStudentById(id);
+    let active = true;
 
-        const record =
-          response.data?.student ?? response.data ?? response.student;
+    getStudentById(id)
+      .then((response) => {
+        if (!active) return;
+        setStudent(response.data.student);
+        setError("");
+      })
+      .catch((requestError) => {
+        if (!active) return;
+        setStudent(null);
+        setError(
+          requestError.response?.data?.message ||
+            "Unable to load this student record.",
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-        setStudent(record);
-      } catch (error) {
-        toast.error(error.response?.data?.message || "Failed to load student");
-      } finally {
-        setLoading(false);
-      }
+    return () => {
+      active = false;
     };
+  }, [id, refreshKey]);
 
-    fetchStudent();
-  }, [id]);
+  const retryStudent = () => {
+    setLoading(true);
+    setError("");
+    setRefreshKey((current) => current + 1);
+  };
 
-  const fields = [
-    ["First Name", student?.firstName],
-    ["Last Name", student?.lastName],
-    ["Admission Number", student?.admissionNumber],
-    ["Email", student?.email],
-    ["Phone", student?.phone],
-    [
-      "Date of Birth",
-      student?.dateOfBirth
-        ? new Date(student.dateOfBirth).toLocaleDateString()
-        : "",
-    ],
-    ["Gender", student?.gender],
-    ["Class", student?.className || student?.class],
-    ["Address", student?.address],
-  ];
+  const handleDelete = async () => {
+    setDeleting(true);
+    try {
+      await deleteStudent(id);
+      toast.success("Student deleted.");
+      navigate("/students", { replace: true });
+    } catch (requestError) {
+      toast.error(
+        requestError.response?.data?.message || "Unable to delete student.",
+      );
+      setConfirmDelete(false);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
-  if (loading) {
-    return (
-      <div className="rounded-xl bg-white p-10 text-center text-slate-500 shadow-sm">
-        Loading student details...
-      </div>
-    );
-  }
-
-  if (!student) {
-    return (
-      <div className="rounded-xl bg-white p-10 text-center shadow-sm">
-        <p className="text-slate-600">Student not found.</p>
-        <button
-          onClick={() => navigate("/students")}
-          className="mt-4 text-indigo-600 hover:underline"
-        >
-          Back to Students
-        </button>
-      </div>
-    );
-  }
+  const details = student
+    ? [
+        { label: "Admission number", value: student.admissionNumber },
+        { label: "Email address", value: student.email, icon: Mail },
+        { label: "Phone number", value: student.phone, icon: Phone },
+        { label: "Date of birth", value: formatDate(student.dateOfBirth), icon: CalendarDays },
+        { label: "Gender", value: displayGender(student.gender) },
+        { label: "Class / grade", value: student.grade },
+        { label: "Guardian name", value: student.guardianName },
+        { label: "Guardian phone", value: student.guardianPhone },
+        { label: "Registered on", value: formatDate(student.createdAt), icon: CalendarDays },
+        { label: "Address", value: student.address, icon: MapPin, wide: true },
+      ]
+    : [];
 
   return (
     <div className="space-y-6">
       <button
+        type="button"
         onClick={() => navigate("/students")}
-        className="flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-indigo-600"
+        className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 transition hover:text-blue-700"
       >
-        <ArrowLeft size={18} />
-        Back to Students
+        <ArrowLeft size={17} />
+        Back to students
       </button>
 
-      <div className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-        <div className="flex items-center gap-4 border-b border-slate-100 pb-6">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-indigo-100 text-indigo-600">
-            <UserRound size={32} />
-          </div>
-
-          <div>
-            <h2 className="text-2xl font-bold text-slate-800">
-              {student.firstName} {student.lastName}
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Admission No: {student.admissionNumber}
-            </p>
+      {loading ? (
+        <div className="grid min-h-64 place-items-center rounded-2xl border border-slate-200 bg-white">
+          <div className="text-center">
+            <span
+              className="mx-auto block h-8 w-8 animate-spin rounded-full border-[3px] border-blue-100 border-t-blue-600"
+              role="status"
+              aria-label="Loading student details"
+            />
+            <p className="mt-3 text-sm text-slate-500">Loading student record…</p>
           </div>
         </div>
-
-        <h3 className="mb-5 mt-6 text-lg font-semibold text-slate-800">
-          Student Information
-        </h3>
-
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {fields.map(([label, value]) => (
-            <div key={label}>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                {label}
-              </p>
-              <p className="mt-2 break-words text-sm font-medium text-slate-700">
-                {value || "Not provided"}
-              </p>
+      ) : error || !student ? (
+        <section
+          role="alert"
+          className="rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center shadow-sm"
+        >
+          <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-500">
+            <UserRound size={24} />
+          </div>
+          <h2 className="mt-4 text-lg font-semibold text-slate-900">
+            {error === "Student not found." || !error
+              ? "Student not found"
+              : "Could not load student"}
+          </h2>
+          <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
+            {error || "This record may have been removed or the link is invalid."}
+          </p>
+          {error && error !== "Student not found." && (
+            <button
+              type="button"
+              onClick={retryStudent}
+              className="mt-4 text-sm font-semibold text-blue-700 hover:text-blue-800"
+            >
+              Try again
+            </button>
+          )}
+        </section>
+      ) : (
+        <>
+          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="bg-gradient-to-r from-blue-700 to-indigo-700 px-5 py-7 text-white sm:px-8 sm:py-9">
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/20">
+                    <UserRound size={31} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-blue-100">
+                      Student profile
+                    </p>
+                    <h1 className="mt-1 text-2xl font-bold tracking-tight">
+                      {student.firstName} {student.lastName}
+                    </h1>
+                    <p className="mt-1 text-sm text-blue-100">
+                      {student.admissionNumber}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditing(true)}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-3.5 py-2.5 text-sm font-semibold text-blue-800 transition hover:bg-blue-50"
+                  >
+                    <Pencil size={16} />
+                    Edit student
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(true)}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
+                  >
+                    <Trash2 size={16} />
+                    Delete
+                  </button>
+                </div>
+              </div>
             </div>
-          ))}
+
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-8">
+              <h2 className="text-sm font-semibold text-slate-900">
+                Student information
+              </h2>
+              <span
+                className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${
+                  student.status === "active"
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "bg-slate-100 text-slate-600"
+                }`}
+              >
+                {student.status || "active"}
+              </span>
+            </div>
+
+            <dl className="grid gap-x-8 gap-y-6 p-5 sm:grid-cols-2 sm:p-8 lg:grid-cols-3">
+              {details.map(({ label, value, icon: Icon, wide }) => (
+                <div key={label} className={wide ? "sm:col-span-2 lg:col-span-3" : ""}>
+                  <dt className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                    {Icon && <Icon size={14} aria-hidden="true" />}
+                    {label}
+                  </dt>
+                  <dd className="mt-2 whitespace-pre-line break-words text-sm font-medium text-slate-800">
+                    {value || "Not provided"}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        </>
+      )}
+
+      {editing && student && (
+        <EditStudentForm
+          student={student}
+          onClose={() => setEditing(false)}
+          onSuccess={retryStudent}
+        />
+      )}
+
+      {confirmDelete && student && (
+        <div className="fixed inset-0 z-[60] grid place-items-center bg-slate-950/45 p-4 backdrop-blur-sm">
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="student-delete-title"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+          >
+            <div className="grid h-11 w-11 place-items-center rounded-xl bg-rose-50 text-rose-700">
+              <Trash2 size={20} />
+            </div>
+            <h2
+              id="student-delete-title"
+              className="mt-4 text-lg font-semibold text-slate-900"
+            >
+              Delete student?
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Permanently remove {student.firstName} {student.lastName}? This
+              action cannot be undone.
+            </p>
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                disabled={deleting}
+                className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={deleting}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+              >
+                {deleting ? "Deleting…" : "Delete student"}
+              </button>
+            </div>
+          </section>
         </div>
-      </div>
+      )}
     </div>
   );
 }

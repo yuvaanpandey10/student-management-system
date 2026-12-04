@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import { Menu, Bell } from "lucide-react";
+import { Menu } from "lucide-react";
 
 import Sidebar from "./Sidebar";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/useAuth";
 
 const pageTitles = {
   "/dashboard": "Dashboard",
@@ -15,7 +15,9 @@ export default function AdminLayout() {
   const location = useLocation();
   const { admin } = useAuth();
 
-  const pageTitle = pageTitles[location.pathname] || "Admin Panel";
+  const pageTitle =
+    pageTitles[location.pathname] ||
+    (location.pathname.startsWith("/students/") ? "Student profile" : "Admin");
 
   return (
     <div className="min-h-screen bg-slate-100">
@@ -28,6 +30,7 @@ export default function AdminLayout() {
               onClick={() => setSidebarOpen(true)}
               className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
               aria-label="Open sidebar"
+              aria-expanded={sidebarOpen}
             >
               <Menu size={24} />
             </button>
@@ -41,13 +44,6 @@ export default function AdminLayout() {
           </div>
 
           <div className="flex items-center gap-4">
-            <button
-              className="rounded-full p-2 text-slate-500 hover:bg-slate-100"
-              aria-label="Notifications"
-            >
-              <Bell size={21} />
-            </button>
-
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 font-semibold text-white">
               {(admin?.name || admin?.email || "A").charAt(0).toUpperCase()}
             </div>

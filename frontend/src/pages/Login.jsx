@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import { loginAdmin } from "../services/authService";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -38,8 +38,8 @@ export default function Login() {
         password: formData.password,
       });
 
-      const token = data.token || data.accessToken;
-      const admin = data.admin || data.data?.admin;
+      const token = data.data?.token;
+      const admin = data.data?.admin;
 
       if (!data.success || !token) {
         throw new Error(data.message || "Invalid login response.");
