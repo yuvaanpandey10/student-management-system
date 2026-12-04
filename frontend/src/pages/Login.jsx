@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { m } from "motion/react";
 import { toast } from "react-hot-toast";
 import { loginAdmin } from "../services/authService";
 import { useAuth } from "../context/useAuth";
+import { springTransition } from "../motion";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -62,7 +64,12 @@ export default function Login() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4">
-      <div className="modal-enter w-full max-w-md rounded-2xl bg-white p-8 shadow-xl">
+      <m.div
+        initial={{ opacity: 0, y: 16, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={springTransition}
+        className="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl"
+      >
         <div className="mb-8 text-center">
           <h1 className="text-3xl font-bold text-slate-800">
             Student Management
@@ -113,19 +120,22 @@ export default function Login() {
             />
           </div>
 
-          <button
+          <m.button
             type="submit"
             disabled={loading}
+            whileHover={loading ? undefined : { y: -1 }}
+            whileTap={loading ? undefined : { scale: 0.98 }}
+            transition={springTransition}
             className="w-full rounded-lg bg-blue-600 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? "Signing in..." : "Sign In"}
-          </button>
+          </m.button>
         </form>
 
         <p className="mt-6 text-center text-xs text-slate-400">
           Authorized administrators only
         </p>
-      </div>
+      </m.div>
     </div>
   );
 }

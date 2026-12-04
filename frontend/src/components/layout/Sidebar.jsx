@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { AnimatePresence, m } from "motion/react";
 import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -7,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../../context/useAuth";
+import { overlayMotion, springTransition } from "../../motion";
 
 const navigation = [
   {
@@ -23,21 +26,38 @@ const navigation = [
 
 export default function Sidebar({ isOpen, onClose }) {
   const { admin, logout } = useAuth();
+  const [isDesktop, setIsDesktop] = useState(() =>
+    window.matchMedia("(min-width: 1024px)").matches,
+  );
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(min-width: 1024px)");
+    const handleChange = (event) => setIsDesktop(event.matches);
+
+    mediaQuery.addEventListener("change", handleChange);
+    return () => mediaQuery.removeEventListener("change", handleChange);
+  }, []);
 
   return (
     <>
-      <div
-        aria-hidden="true"
-        className={`sidebar-backdrop fixed inset-0 z-40 bg-slate-950/45 lg:hidden ${
-          isOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
-        }`}
-        onClick={onClose}
-      />
+      <AnimatePresence initial={false}>
+        {isOpen && !isDesktop && (
+          <m.div
+            key="sidebar-backdrop"
+            {...overlayMotion}
+            aria-hidden="true"
+            className="fixed inset-0 z-40 bg-slate-950/45 lg:hidden"
+            onClick={onClose}
+          />
+        )}
+      </AnimatePresence>
 
-      <aside
-        className={`sidebar-panel fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-slate-900 text-white lg:translate-x-0 ${
-          isOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+      <m.aside
+        animate={{ x: isOpen || isDesktop ? 0 : "-100%" }}
+        transition={springTransition}
+        aria-hidden={!isOpen && !isDesktop}
+        inert={!isOpen && !isDesktop}
+        className="fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-slate-900 text-white"
       >
         <div className="flex h-20 items-center justify-between border-b border-slate-700 px-6">
           <div className="flex items-center gap-3">
@@ -112,7 +132,7 @@ export default function Sidebar({ isOpen, onClose }) {
             Logout
           </button>
         </div>
-      </aside>
+      </m.aside>
     </>
   );
 }

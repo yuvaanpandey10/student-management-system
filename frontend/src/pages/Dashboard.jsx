@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { m } from "motion/react";
 import { Link } from "react-router-dom";
 import {
   Users,
@@ -9,6 +10,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { getStudents } from "../services/studentService";
+import { springTransition } from "../motion";
 
 export default function Dashboard() {
   const [students, setStudents] = useState([]);
@@ -113,9 +115,11 @@ export default function Dashboard() {
           const Icon = stat.icon;
 
           return (
-            <div
+            <m.div
               key={stat.title}
-              className="hover-lift rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+              whileHover={{ y: -3 }}
+              transition={springTransition}
+              className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
             >
               <div className="flex items-center justify-between">
                 <div>
@@ -134,7 +138,7 @@ export default function Dashboard() {
               </div>
 
               <p className="mt-4 text-sm text-slate-500">{stat.description}</p>
-            </div>
+            </m.div>
           );
         })}
       </div>

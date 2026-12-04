@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
+import { m } from "motion/react";
 import toast from "react-hot-toast";
 import {
   createStudent,
   updateStudent,
 } from "../../services/studentService";
+import { dialogMotion, overlayMotion, springTransition } from "../../motion";
 
 const emptyStudent = {
   admissionNumber: "",
@@ -121,17 +123,19 @@ export default function StudentForm({
   };
 
   return (
-    <div
-      className="modal-backdrop fixed inset-0 z-50 grid place-items-center bg-slate-950/45 p-3 backdrop-blur-sm sm:p-6"
+    <m.div
+      {...overlayMotion}
+      className="fixed inset-0 z-50 grid place-items-center bg-slate-950/45 p-3 backdrop-blur-sm sm:p-6"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !loading) onClose();
       }}
     >
-      <section
+      <m.section
+        {...dialogMotion}
         role="dialog"
         aria-modal="true"
         aria-labelledby="student-form-title"
-        className="modal-enter max-h-[min(90vh,850px)] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+        className="max-h-[min(90vh,850px)] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
       >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white/95 px-5 py-4 backdrop-blur sm:px-7">
           <div>
@@ -254,9 +258,12 @@ export default function StudentForm({
             >
               Cancel
             </button>
-            <button
+            <m.button
               type="submit"
               disabled={loading}
+              whileHover={loading ? undefined : { y: -1 }}
+              whileTap={loading ? undefined : { scale: 0.98 }}
+              transition={springTransition}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading && (
@@ -272,10 +279,10 @@ export default function StudentForm({
                 : isEditing
                   ? "Save changes"
                   : "Add student"}
-            </button>
+            </m.button>
           </div>
         </form>
-      </section>
-    </div>
+      </m.section>
+    </m.div>
   );
 }

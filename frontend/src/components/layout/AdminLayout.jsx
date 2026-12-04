@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { AnimatePresence, m } from "motion/react";
+import { useLocation, useOutlet } from "react-router-dom";
 import { Menu } from "lucide-react";
 
 import Sidebar from "./Sidebar";
 import { useAuth } from "../../context/useAuth";
+import { smoothTransition } from "../../motion";
 
 const pageTitles = {
   "/dashboard": "Dashboard",
@@ -13,6 +15,7 @@ const pageTitles = {
 export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
+  const outlet = useOutlet();
   const { admin } = useAuth();
 
   const pageTitle =
@@ -51,9 +54,17 @@ export default function AdminLayout() {
         </header>
 
         <main className="p-5 sm:p-8">
-          <div key={location.pathname} className="page-enter">
-            <Outlet />
-          </div>
+          <AnimatePresence mode="wait" initial={false}>
+            <m.div
+              key={location.pathname}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={smoothTransition}
+            >
+              {outlet}
+            </m.div>
+          </AnimatePresence>
         </main>
       </div>
     </div>

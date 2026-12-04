@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { AnimatePresence, m } from "motion/react";
 import {
   ArrowLeft,
   CalendarDays,
@@ -13,6 +14,7 @@ import {
 import toast from "react-hot-toast";
 import EditStudentForm from "../components/students/EditStudentForm";
 import { deleteStudent, getStudentById } from "../services/studentService";
+import { dialogMotion, overlayMotion } from "../motion";
 
 const formatDate = (value) => {
   if (!value) return "Not provided";
@@ -228,21 +230,28 @@ export default function StudentDetails() {
         </>
       )}
 
-      {editing && student && (
-        <EditStudentForm
-          student={student}
-          onClose={() => setEditing(false)}
-          onSuccess={retryStudent}
-        />
-      )}
+      <AnimatePresence initial={false}>
+        {editing && student && (
+          <EditStudentForm
+            key="student-edit"
+            student={student}
+            onClose={() => setEditing(false)}
+            onSuccess={retryStudent}
+          />
+        )}
 
-      {confirmDelete && student && (
-        <div className="modal-backdrop fixed inset-0 z-[60] grid place-items-center bg-slate-950/45 p-4 backdrop-blur-sm">
-          <section
+        {confirmDelete && student && (
+          <m.div
+            key="student-delete"
+            {...overlayMotion}
+            className="fixed inset-0 z-[60] grid place-items-center bg-slate-950/45 p-4 backdrop-blur-sm"
+          >
+          <m.section
+            {...dialogMotion}
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="student-delete-title"
-            className="modal-enter w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
           >
             <div className="grid h-11 w-11 place-items-center rounded-xl bg-rose-50 text-rose-700">
               <Trash2 size={20} />
@@ -275,9 +284,10 @@ export default function StudentDetails() {
                 {deleting ? "Deleting…" : "Delete student"}
               </button>
             </div>
-          </section>
-        </div>
-      )}
+          </m.section>
+          </m.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

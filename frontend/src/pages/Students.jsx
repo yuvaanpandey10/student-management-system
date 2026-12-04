@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { AnimatePresence, m } from "motion/react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -15,6 +16,7 @@ import toast from "react-hot-toast";
 import { deleteStudent, getStudents } from "../services/studentService";
 import EditStudentForm from "../components/students/EditStudentForm";
 import StudentForm from "../components/students/StudentForm";
+import { dialogMotion, overlayMotion, springTransition } from "../motion";
 
 const pageSize = 10;
 
@@ -134,14 +136,17 @@ export default function Students() {
             Browse and manage student records.
           </p>
         </div>
-        <button
+        <m.button
           type="button"
           onClick={() => setShowForm(true)}
+          whileHover={{ y: -1 }}
+          whileTap={{ scale: 0.98 }}
+          transition={springTransition}
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
         >
           <Plus size={18} />
           Add student
-        </button>
+        </m.button>
       </div>
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -359,27 +364,35 @@ export default function Students() {
         )}
       </section>
 
-      {showForm && (
-        <StudentForm
-          onClose={() => setShowForm(false)}
-          onSuccess={refreshStudents}
-        />
-      )}
-      {editingStudent && (
-        <EditStudentForm
-          student={editingStudent}
-          onClose={() => setEditingStudent(null)}
-          onSuccess={refreshStudents}
-        />
-      )}
-      {deletingStudent && (
-        <div className="modal-backdrop fixed inset-0 z-[60] grid place-items-center bg-slate-950/45 p-4 backdrop-blur-sm">
-          <section
+      <AnimatePresence initial={false}>
+        {showForm && (
+          <StudentForm
+            key="student-create"
+            onClose={() => setShowForm(false)}
+            onSuccess={refreshStudents}
+          />
+        )}
+        {editingStudent && (
+          <EditStudentForm
+            key="student-edit"
+            student={editingStudent}
+            onClose={() => setEditingStudent(null)}
+            onSuccess={refreshStudents}
+          />
+        )}
+        {deletingStudent && (
+          <m.div
+            key={`delete-${deletingStudent._id}`}
+            {...overlayMotion}
+            className="fixed inset-0 z-[60] grid place-items-center bg-slate-950/45 p-4 backdrop-blur-sm"
+          >
+          <m.section
+            {...dialogMotion}
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="delete-student-title"
             aria-describedby="delete-student-description"
-            className="modal-enter w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
           >
             <div className="grid h-11 w-11 place-items-center rounded-xl bg-rose-50 text-rose-700">
               <Trash2 size={20} />
@@ -421,9 +434,10 @@ export default function Students() {
                 {deleting ? "Deleting…" : "Delete student"}
               </button>
             </div>
-          </section>
-        </div>
-      )}
+          </m.section>
+          </m.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
