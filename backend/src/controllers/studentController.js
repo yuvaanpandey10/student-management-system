@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Student from "../models/Student.js";
+import { createUploadUrl, createViewUrl } from "../utils/s3.js";
 
 // Create a student
 export const createStudent = async (req, res, next) => {
@@ -208,6 +209,140 @@ export const deleteStudent = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: "Student deleted successfully.",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ---------- Student photo (S3) ----------
+
+const ALLOWED_PHOTO_TYPES = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+// Step 1: get a temporary link to upload a photo
+export const getPhotoUploadUrl = async (req, res, next) => {
+  try {
+    if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid student ID.",
+      });
+    }
+
+    const contentType = req.body?.contentType;
+    const extension = ALLOWED_PHOTO_TYPES[contentType];
+
+    if (!extension) {
+      return res.status(400).json({
+        success: false,
+        message: "Only JPEG, PNG or WebP images are allowed.",
+      });
+    }
+
+    const student = await Student.findById(req.params.id).select("_id");
+
+    if (!student) {
+      return res.status(404).json({
+        success: false,
+        message: "Student not found.",
+      });
+    }
+
+    // The server chooses the file name, never the browser.
+    const key = `students/${student._id}/photo-${Date.now()}.${extension}`;
+    const uploadUrl = await createUploadUrl(key, contentType);
+
+    return res.status(200).json({
+      success: true,
+      data: { uploadUrl, key },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Step 2: after the browser finished uploading, save the file name
+export const savePhotoKey = async (req, res, next) => {
+  try {
+    if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid student ID.",
+      });
+    }
+
+    const key = req.body?.key;
+
+    // The key must belong to this student's own folder.
+    if (
+      typeof key !== "string" ||
+      !key.startsWith(`students/${req.params.id}/`) ||
+      key.includes("..")
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid photo key.",
+      });
+    }
+
+    const student = await Student.findByIdAndUpdate(
+      req.params.id,
+      { photoKey: key },
+      { new: true },
+    );
+
+    if (!student) {
+      return res.status(404).json({
+        success: false,
+        message: "Student not found.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Photo saved successfully.",
+      data: { student },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Step 3: get a temporary link to show the photo
+export const getPhotoViewUrl = async (req, res, next) => {
+  try {
+    if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid student ID.",
+      });
+    }
+
+    const student = await Student.findById(req.params.id).select("photoKey");
+
+    if (!student) {
+      return res.status(404).json({
+        success: false,
+        message: "Student not found.",
+      });
+    }
+
+    if (!student.photoKey) {
+      return res.status(404).json({
+        success: false,
+        message: "This student has no photo.",
+      });
+    }
+
+    const viewUrl = await createViewUrl(student.photoKey);
+
+    return res.status(200).json({
+      success: true,
+      data: { viewUrl },
     });
   } catch (error) {
     next(error);

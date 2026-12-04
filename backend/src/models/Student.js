@@ -83,6 +83,13 @@ const studentSchema = new mongoose.Schema(
       enum: ["active", "inactive", "graduated", "suspended"],
       default: "active",
     },
+
+    // S3 file name (key) of the student's profile photo
+    photoKey: {
+      type: String,
+      trim: true,
+      maxlength: 200,
+    },
   },
   {
     timestamps: true,
