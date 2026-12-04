@@ -5,6 +5,8 @@ import toast from "react-hot-toast";
 import StudentPhoto from "./StudentPhoto";
 import {
   createStudent,
+  getStudentPhotoViewUrl,
+  uploadStudentPhoto,
   updateStudent,
 } from "../../services/studentService";
 import { dialogMotion, overlayMotion, springTransition } from "../../motion";
@@ -70,6 +72,8 @@ export default function StudentForm({
   const isEditing = Boolean(student);
   const [formData, setFormData] = useState(() => createFormData(student));
   const [loading, setLoading] = useState(false);
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoUploading, setPhotoUploading] = useState(false);
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -96,11 +100,48 @@ export default function StudentForm({
 
       if (isEditing) {
         await updateStudent(student._id, payload);
+        toast.success("Student updated.");
       } else {
-        await createStudent(payload);
+        const response = await createStudent(payload);
+        const createdStudent = response.data?.student;
+
+        if (photoFile) {
+          setPhotoUploading(true);
+          let photoSaved = false;
+          try {
+            if (!createdStudent?._id) {
+              throw new Error("The new student ID was not returned.");
+            }
+
+            await uploadStudentPhoto(createdStudent._id, photoFile);
+            photoSaved = true;
+            const photoResponse = await getStudentPhotoViewUrl(
+              createdStudent._id,
+            );
+            if (!photoResponse.data?.viewUrl) {
+              throw new Error("The photo preview URL was missing.");
+            }
+            toast.success("Student added with profile photo.");
+          } catch (photoError) {
+            const message =
+              photoError.response?.data?.message ||
+              photoError.message ||
+              "Please try again.";
+            toast.error(
+              `Student was added, but ${
+                photoSaved
+                  ? "its photo preview could not be refreshed"
+                  : "its photo could not be uploaded"
+              }. ${message} You can check or update it from Edit student.`,
+            );
+          } finally {
+            setPhotoUploading(false);
+          }
+        } else {
+          toast.success("Student added.");
+        }
       }
 
-      toast.success(isEditing ? "Student updated." : "Student added.");
       await onSuccess();
       onClose();
     } catch (error) {
@@ -173,6 +214,26 @@ export default function StudentForm({
                 </h3>
                 <p className="mt-1 text-sm leading-6 text-slate-500">
                   Upload a JPEG, PNG or WebP image up to 2 MB.
+                </p>
+              </div>
+            </section>
+          )}
+
+          {!isEditing && (
+            <section className="flex flex-col gap-4 rounded-xl border border-slate-100 bg-slate-50 p-4 sm:flex-row sm:items-center">
+              <StudentPhoto
+                student={formData}
+                onFileSelected={setPhotoFile}
+                disabled={loading}
+                uploadInProgress={photoUploading}
+              />
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">
+                  Profile photo <span className="font-normal text-slate-500">(optional)</span>
+                </h3>
+                <p className="mt-1 text-sm leading-6 text-slate-500">
+                  Choose a JPEG, PNG or WebP image up to 2 MB. It will upload
+                  when you add the student.
                 </p>
               </div>
             </section>

@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import toast from "react-hot-toast";
 import {
-  getStudentPhotoUploadUrl,
   getStudentPhotoViewUrl,
-  saveStudentPhoto,
+  uploadStudentPhoto,
 } from "../../services/studentService";
 
 const acceptedImageTypes = new Set([
@@ -14,7 +13,13 @@ const acceptedImageTypes = new Set([
 ]);
 const maxPhotoSize = 2 * 1024 * 1024;
 
-export default function StudentPhoto({ student, variant = "default" }) {
+export default function StudentPhoto({
+  student,
+  variant = "default",
+  onFileSelected,
+  disabled = false,
+  uploadInProgress = false,
+}) {
   const studentId = student?._id;
   const isHero = variant === "hero";
   const fileInputRef = useRef(null);
@@ -40,6 +45,8 @@ export default function StudentPhoto({ student, variant = "default" }) {
   }, []);
 
   useEffect(() => {
+    if (!studentId) return undefined;
+
     let active = true;
     const requestId = ++viewRequestRef.current;
 
@@ -110,30 +117,16 @@ export default function StudentPhoto({ student, variant = "default" }) {
     previewUrlRef.current = localUrl;
     setPreviewUrl(localUrl);
     setPhotoError("");
+
+    if (!studentId && onFileSelected) {
+      onFileSelected(file);
+      return;
+    }
+
     setUploading(true);
 
     try {
-      const uploadResponse = await getStudentPhotoUploadUrl(
-        studentId,
-        file.type,
-      );
-      const { uploadUrl, key } = uploadResponse.data || {};
-      if (!uploadUrl || !key) {
-        throw new Error("Unable to start the photo upload. Please try again.");
-      }
-
-      const uploadResult = await fetch(uploadUrl, {
-        method: "PUT",
-        headers: { "Content-Type": file.type },
-        body: file,
-      });
-      if (!uploadResult.ok) {
-        throw new Error(
-          "The photo could not be uploaded to storage. Please try again.",
-        );
-      }
-
-      await saveStudentPhoto(studentId, key);
+      await uploadStudentPhoto(studentId, file);
       viewRequestRef.current += 1;
       const viewResponse = await getStudentPhotoViewUrl(studentId);
       const viewUrl = viewResponse.data?.viewUrl;
@@ -207,14 +200,19 @@ export default function StudentPhoto({ student, variant = "default" }) {
       <button
         type="button"
         onClick={() => fileInputRef.current?.click()}
-        disabled={uploading || !studentId}
+        disabled={
+          uploading ||
+          uploadInProgress ||
+          disabled ||
+          (!studentId && !onFileSelected)
+        }
         className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
           isHero
             ? "border border-white/30 bg-white/10 text-white hover:bg-white/20"
             : "border border-slate-200 bg-white text-slate-700 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
         }`}
       >
-        {uploading ? (
+        {uploading || uploadInProgress ? (
           <span
             className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current/30 border-t-current"
             aria-hidden="true"
@@ -222,7 +220,11 @@ export default function StudentPhoto({ student, variant = "default" }) {
         ) : (
           <Upload size={14} aria-hidden="true" />
         )}
-        {uploading ? "Uploading..." : photoUrl ? "Change photo" : "Upload photo"}
+        {uploading || uploadInProgress
+          ? "Uploading..."
+          : photoUrl || previewUrl
+            ? "Change photo"
+            : "Upload photo"}
       </button>
 
       {photoError && (
