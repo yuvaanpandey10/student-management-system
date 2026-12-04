@@ -18,7 +18,10 @@ app.use(helmet());
 
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: (process.env.CLIENT_URL || "http://localhost:5173")
+      .split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean),
   }),
 );
 
@@ -33,6 +36,21 @@ app.use(
     legacyHeaders: false,
   }),
 );
+
+app.use((err, req, res, next) => {
+  if (res.headersSent) {
+    return next(err);
+  }
+
+  if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid JSON request body.",
+    });
+  }
+
+  return next(err);
+});
 
 // Health check
 app.get("/api/health", (req, res) => {

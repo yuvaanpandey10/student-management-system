@@ -2,7 +2,26 @@ import { z } from "zod";
 
 const optionalEmail = z.preprocess(
   (value) => (value === "" ? undefined : value),
-  z.string().trim().email("Invalid email address.").max(254).optional(),
+  z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Invalid email address.")
+    .max(254)
+    .optional(),
+);
+
+const optionalDate = z.preprocess(
+  (value) => (value === "" || value === null ? undefined : value),
+  z.coerce
+    .date()
+    .refine((value) => value <= new Date(), "Date of birth cannot be in the future.")
+    .optional(),
+);
+
+const optionalGender = z.preprocess(
+  (value) => (value === "" ? undefined : value),
+  z.enum(["male", "female", "other", "prefer_not_to_say"]).optional(),
 );
 
 export const createStudentSchema = z.strictObject({
@@ -21,12 +40,9 @@ export const createStudentSchema = z.strictObject({
 
   phone: z.string().trim().max(20).optional(),
 
-  dateOfBirth: z.preprocess(
-    (value) => (value === "" || value === null ? undefined : value),
-    z.coerce.date().optional(),
-  ),
+  dateOfBirth: optionalDate,
 
-  gender: z.enum(["male", "female", "other", "prefer_not_to_say"]).optional(),
+  gender: optionalGender,
 
   address: z.string().trim().max(500).optional(),
 

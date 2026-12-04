@@ -27,17 +27,34 @@ export const createStudent = async (req, res, next) => {
 
 export const getStudents = async (req, res, next) => {
   try {
-    const page = Number(req.query.page || 1);
-    const limit = Number(req.query.limit || 10);
-    const search = (req.query.search || "").trim();
+    const rawPage = req.query.page ?? "1";
+    const rawLimit = req.query.limit ?? "10";
+    const rawSearch = req.query.search ?? "";
+
+    if (
+      typeof rawPage !== "string" ||
+      typeof rawLimit !== "string" ||
+      typeof rawSearch !== "string"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid query parameters.",
+      });
+    }
+
+    const page = Number(rawPage);
+    const limit = Number(rawLimit);
+    const search = rawSearch.trim();
 
     // Validate pagination parameters
     if (
       !Number.isInteger(page) ||
       !Number.isInteger(limit) ||
+      !Number.isSafeInteger(page) ||
       page < 1 ||
       limit < 1 ||
-      limit > 100
+      limit > 100 ||
+      !Number.isSafeInteger((page - 1) * limit)
     ) {
       return res.status(400).json({
         success: false,
@@ -104,7 +121,7 @@ export const getStudents = async (req, res, next) => {
 // Get a single student
 export const getStudentById = async (req, res, next) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
+    if (!mongoose.isObjectIdOrHexString(req.params.id)) {
       return res.status(400).json({
         success: false,
         message: "Invalid student ID.",
@@ -132,7 +149,7 @@ export const getStudentById = async (req, res, next) => {
 // Update a student
 export const updateStudent = async (req, res, next) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
+    if (!mongoose.isObjectIdOrHexString(req.params.id)) {
       return res.status(400).json({
         success: false,
         message: "Invalid student ID.",
@@ -172,7 +189,7 @@ export const updateStudent = async (req, res, next) => {
 // Delete a student
 export const deleteStudent = async (req, res, next) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
+    if (!mongoose.isObjectIdOrHexString(req.params.id)) {
       return res.status(400).json({
         success: false,
         message: "Invalid student ID.",
