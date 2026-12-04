@@ -21,6 +21,24 @@ const emptyStudent = {
   status: "active",
 };
 
+const createFormData = (student) => {
+  const formData = { ...emptyStudent };
+
+  Object.keys(emptyStudent).forEach((field) => {
+    if (student?.[field] !== undefined && student?.[field] !== null) {
+      formData[field] = student[field];
+    }
+  });
+
+  formData.dateOfBirth = student?.dateOfBirth
+    ? new Date(student.dateOfBirth).toISOString().slice(0, 10)
+    : "";
+  formData.gender = student?.gender || "";
+  formData.status = student?.status || "active";
+
+  return formData;
+};
+
 const fields = [
   { name: "firstName", label: "First name", required: true, maxLength: 50 },
   { name: "lastName", label: "Last name", required: true, maxLength: 50 },
@@ -47,15 +65,7 @@ export default function StudentForm({
   onSuccess,
 }) {
   const isEditing = Boolean(student);
-  const [formData, setFormData] = useState(() => ({
-    ...emptyStudent,
-    ...student,
-    dateOfBirth: student?.dateOfBirth
-      ? new Date(student.dateOfBirth).toISOString().slice(0, 10)
-      : "",
-    gender: student?.gender || "",
-    status: student?.status || "active",
-  }));
+  const [formData, setFormData] = useState(() => createFormData(student));
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -77,18 +87,32 @@ export default function StudentForm({
     setLoading(true);
 
     try {
+      const payload = Object.fromEntries(
+        Object.keys(emptyStudent).map((field) => [field, formData[field]]),
+      );
+
       if (isEditing) {
-        await updateStudent(student._id, formData);
+        await updateStudent(student._id, payload);
       } else {
-        await createStudent(formData);
+        await createStudent(payload);
       }
 
       toast.success(isEditing ? "Student updated." : "Student added.");
       await onSuccess();
       onClose();
     } catch (error) {
+      const validationErrors = error.response?.data?.errors;
+      const validationMessage = Array.isArray(validationErrors)
+        ? validationErrors
+            .map(({ field, message }) =>
+              field ? `${field}: ${message}` : message,
+            )
+            .join("; ")
+        : "";
+
       toast.error(
-        error.response?.data?.message ||
+        validationMessage ||
+          error.response?.data?.message ||
           `Unable to ${isEditing ? "update" : "add"} this student.`,
       );
     } finally {
