@@ -16,12 +16,15 @@ const maxPhotoSize = 2 * 1024 * 1024;
 export default function StudentPhoto({
   student,
   variant = "default",
+  size = "profile",
+  displayOnly = false,
   onFileSelected,
   disabled = false,
   uploadInProgress = false,
 }) {
   const studentId = student?._id;
   const isHero = variant === "hero";
+  const isSmall = size === "small";
   const fileInputRef = useRef(null);
   const mountedRef = useRef(false);
   const previewUrlRef = useRef(null);
@@ -163,9 +166,14 @@ export default function StudentPhoto({
     .toUpperCase() || "?";
 
   return (
-    <div className="flex w-fit flex-col items-center gap-3">
+    <div
+      className="flex w-fit flex-col items-center gap-3"
+      aria-hidden={displayOnly || undefined}
+    >
       <div
-        className={`grid h-28 w-28 shrink-0 place-items-center overflow-hidden rounded-full ring-4 shadow-md ${
+        className={`grid ${
+          isSmall ? "h-9 w-9 ring-0 shadow-none" : "h-28 w-28 ring-4 shadow-md"
+        } shrink-0 place-items-center overflow-hidden rounded-full ${
           isHero
             ? "bg-white/15 text-white ring-white/30"
             : "bg-blue-50 text-blue-700 ring-white"
@@ -182,52 +190,56 @@ export default function StudentPhoto({
         ) : (
           <span
             aria-label={`${student?.firstName || "Student"} ${student?.lastName || ""} initials`}
-            className="text-2xl font-bold tracking-wide"
+            className={`${isSmall ? "text-xs" : "text-2xl"} font-bold tracking-wide`}
           >
             {initials}
           </span>
         )}
       </div>
 
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        className="hidden"
-        aria-label="Choose a student profile photo"
-        onChange={handleFileChange}
-      />
-      <button
-        type="button"
-        onClick={() => fileInputRef.current?.click()}
-        disabled={
-          uploading ||
-          uploadInProgress ||
-          disabled ||
-          (!studentId && !onFileSelected)
-        }
-        className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
-          isHero
-            ? "border border-white/30 bg-white/10 text-white hover:bg-white/20"
-            : "border border-slate-200 bg-white text-slate-700 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
-        }`}
-      >
-        {uploading || uploadInProgress ? (
-          <span
-            className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current/30 border-t-current"
-            aria-hidden="true"
+      {!displayOnly && (
+        <>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            aria-label="Choose a student profile photo"
+            onChange={handleFileChange}
           />
-        ) : (
-          <Upload size={14} aria-hidden="true" />
-        )}
-        {uploading || uploadInProgress
-          ? "Uploading..."
-          : photoUrl || previewUrl
-            ? "Change photo"
-            : "Upload photo"}
-      </button>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={
+              uploading ||
+              uploadInProgress ||
+              disabled ||
+              (!studentId && !onFileSelected)
+            }
+            className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+              isHero
+                ? "border border-white/30 bg-white/10 text-white hover:bg-white/20"
+                : "border border-slate-200 bg-white text-slate-700 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+            }`}
+          >
+            {uploading || uploadInProgress ? (
+              <span
+                className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current/30 border-t-current"
+                aria-hidden="true"
+              />
+            ) : (
+              <Upload size={14} aria-hidden="true" />
+            )}
+            {uploading || uploadInProgress
+              ? "Uploading..."
+              : photoUrl || previewUrl
+                ? "Change photo"
+                : "Upload photo"}
+          </button>
+        </>
+      )}
 
-      {photoError && (
+      {photoError && !displayOnly && (
         <p
           role="status"
           aria-live="polite"

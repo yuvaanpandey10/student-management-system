@@ -15,6 +15,7 @@ import {
 import toast from "react-hot-toast";
 import { deleteStudent, getStudents } from "../services/studentService";
 import EditStudentForm from "../components/students/EditStudentForm";
+import StudentPhoto from "../components/students/StudentPhoto";
 import StudentForm from "../components/students/StudentForm";
 import { dialogMotion, overlayMotion, springTransition } from "../motion";
 
@@ -278,10 +279,11 @@ export default function Students() {
                         </td>
                         <td className="whitespace-nowrap px-6 py-4">
                           <div className="flex items-center gap-3">
-                            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-blue-50 text-xs font-bold uppercase text-blue-700">
-                              {student.firstName?.charAt(0)}
-                              {student.lastName?.charAt(0)}
-                            </span>
+                            <StudentPhoto
+                              student={student}
+                              size="small"
+                              displayOnly
+                            />
                             <Link
                               to={`/students/${student._id}`}
                               className="font-semibold text-slate-900 hover:text-blue-700"
