@@ -1,6 +1,7 @@
 import Admin from "../models/Admin.js";
 import jwt from "jsonwebtoken";
 import { recordLoginEvent } from "../utils/loginHistory.js";
+import { sendLoginAlert } from "../utils/loginAlert.js";
 
 const generateToken = (adminId) => {
   if (!process.env.JWT_SECRET) {
@@ -85,11 +86,10 @@ export const loginAdmin = async (req, res, next) => {
 
     const token = generateToken(admin._id);
 
-    await recordLoginEvent({
-      email: admin.email,
-      result: "SUCCESS",
-      userAgent,
-    });
+    await Promise.all([
+      recordLoginEvent({ email: admin.email, result: "SUCCESS", userAgent }),
+      sendLoginAlert({ userAgent }),
+    ]);
 
     return res.status(200).json({
       success: true,
