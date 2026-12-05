@@ -1,5 +1,6 @@
 import Admin from "../models/Admin.js";
 import jwt from "jsonwebtoken";
+import { recordLoginEvent } from "../utils/loginHistory.js";
 
 const generateToken = (adminId) => {
   if (!process.env.JWT_SECRET) {
@@ -69,10 +70,13 @@ export const registerAdmin = async (req, res, next) => {
 export const loginAdmin = async (req, res, next) => {
   try {
     const { email, password } = req.body;
+    const userAgent = req.get("user-agent");
 
     const admin = await Admin.findOne({ email }).select("+password");
 
     if (!admin || !(await admin.comparePassword(password))) {
+      await recordLoginEvent({ email, result: "FAILURE", userAgent });
+
       return res.status(401).json({
         success: false,
         message: "Invalid email or password.",
@@ -80,6 +84,12 @@ export const loginAdmin = async (req, res, next) => {
     }
 
     const token = generateToken(admin._id);
+
+    await recordLoginEvent({
+      email: admin.email,
+      result: "SUCCESS",
+      userAgent,
+    });
 
     return res.status(200).json({
       success: true,
