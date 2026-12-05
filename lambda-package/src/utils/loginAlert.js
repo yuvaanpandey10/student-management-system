@@ -8,15 +8,20 @@ export const sendLoginAlert = async ({ userAgent }) => {
 
   // Runs only on AWS Lambda and only when the address is configured.
   if (!process.env.AWS_LAMBDA_FUNCTION_NAME || !address) {
+    console.log(
+      "Login alert skipped: not on Lambda or LOGIN_ALERT_EMAIL not set",
+    );
     return;
   }
 
   try {
+    console.log("Login alert: sending email through SES");
+
     const time = new Date().toISOString();
     const browser =
       typeof userAgent === "string" ? userAgent.slice(0, 200) : "unknown";
 
-    await client.send(
+    const result = await client.send(
       new SendEmailCommand({
         FromEmailAddress: address,
         Destination: { ToAddresses: [address] },
@@ -36,7 +41,9 @@ export const sendLoginAlert = async ({ userAgent }) => {
         },
       }),
     );
+
+    console.log("Login alert accepted by SES, MessageId:", result.MessageId);
   } catch (error) {
-    console.error("Login alert email failed:", error.name);
+    console.error("Login alert email failed:", error.name, error.message);
   }
 };
