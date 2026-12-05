@@ -113,8 +113,16 @@ export default function StudentForm({
               throw new Error("The new student ID was not returned.");
             }
 
-            await uploadStudentPhoto(createdStudent._id, photoFile);
+            const uploadResponse = await uploadStudentPhoto(
+              createdStudent._id,
+              photoFile,
+            );
             photoSaved = true;
+            const photoKey = uploadResponse.data?.student?.photoKey;
+            if (typeof photoKey !== "string" || !photoKey.trim()) {
+              throw new Error("The photo was saved, but its key was missing.");
+            }
+
             const photoResponse = await getStudentPhotoViewUrl(
               createdStudent._id,
             );

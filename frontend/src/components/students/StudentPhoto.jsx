@@ -23,6 +23,8 @@ export default function StudentPhoto({
   uploadInProgress = false,
 }) {
   const studentId = student?._id;
+  const photoKey =
+    typeof student?.photoKey === "string" ? student.photoKey.trim() : "";
   const isHero = variant === "hero";
   const isSmall = size === "small";
   const fileInputRef = useRef(null);
@@ -48,7 +50,9 @@ export default function StudentPhoto({
   }, []);
 
   useEffect(() => {
-    if (!studentId) return undefined;
+    setPhotoUrl("");
+    setPhotoError("");
+    if (!studentId || !photoKey) return undefined;
 
     let active = true;
     const requestId = ++viewRequestRef.current;
@@ -86,7 +90,7 @@ export default function StudentPhoto({
         viewRequestRef.current += 1;
       }
     };
-  }, [studentId]);
+  }, [studentId, photoKey]);
 
   const clearPreview = () => {
     if (previewUrlRef.current) {
@@ -129,8 +133,14 @@ export default function StudentPhoto({
     setUploading(true);
 
     try {
-      await uploadStudentPhoto(studentId, file);
+      const uploadResponse = await uploadStudentPhoto(studentId, file);
+      const savedPhotoKey = uploadResponse.data?.student?.photoKey;
+      if (typeof savedPhotoKey !== "string" || !savedPhotoKey.trim()) {
+        throw new Error("The photo was saved, but its key was missing.");
+      }
+
       viewRequestRef.current += 1;
+      setPhotoUrl("");
       const viewResponse = await getStudentPhotoViewUrl(studentId);
       const viewUrl = viewResponse.data?.viewUrl;
       if (!viewUrl) {
