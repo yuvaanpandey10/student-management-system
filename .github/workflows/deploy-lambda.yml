@@ -28,7 +28,7 @@ jobs:
 
       - name: Build Lambda package
         run: |
-          mkdir lambda-package
+          rm -rf lambda-package && mkdir lambda-package
           cp -r backend/src lambda-package/src
           cp backend/package.json backend/package-lock.json lambda-package/
           cd lambda-package
