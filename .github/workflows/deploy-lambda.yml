@@ -1,0 +1,46 @@
+name: Deploy Lambda backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/deploy-lambda.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-lambda
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      AWS_REGION: ap-southeast-2
+      LAMBDA_NAME: student-management-system
+    steps:
+      - name: Get code
+        uses: actions/checkout@v6
+
+      - name: Build Lambda package
+        run: |
+          mkdir lambda-package
+          cp -r backend/src lambda-package/src
+          cp backend/package.json backend/package-lock.json lambda-package/
+          cd lambda-package
+          npm ci --omit=dev
+          command -v zip >/dev/null || sudo apt-get install -y zip
+          zip -qr ../deploy.zip .
+
+      - name: Deploy to Lambda
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        run: |
+          aws lambda update-function-code --function-name "$LAMBDA_NAME" --zip-file fileb://deploy.zip --region "$AWS_REGION" --query LastModified --output text
+          aws lambda wait function-updated --function-name "$LAMBDA_NAME" --region "$AWS_REGION"
+          echo "Lambda updated"
