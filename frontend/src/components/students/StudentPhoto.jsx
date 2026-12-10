@@ -32,9 +32,12 @@ export default function StudentPhoto({
   const previewUrlRef = useRef(null);
   const viewRequestRef = useRef(0);
   const [photoUrl, setPhotoUrl] = useState("");
+  const photoSource = `${studentId || ""}:${photoKey}`;
+  const [photoUrlSource, setPhotoUrlSource] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
   const [failedUrl, setFailedUrl] = useState("");
   const [photoError, setPhotoError] = useState("");
+  const [photoErrorSource, setPhotoErrorSource] = useState("");
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
@@ -50,8 +53,6 @@ export default function StudentPhoto({
   }, []);
 
   useEffect(() => {
-    setPhotoUrl("");
-    setPhotoError("");
     if (!studentId || !photoKey) return undefined;
 
     let active = true;
@@ -67,16 +68,21 @@ export default function StudentPhoto({
         }
 
         setPhotoUrl(viewUrl);
+        setPhotoUrlSource(photoSource);
+        setPhotoErrorSource("");
       })
       .catch((error) => {
         if (!active || requestId !== viewRequestRef.current) return;
 
         setPhotoUrl("");
+        setPhotoUrlSource("");
         if (error.response?.status === 404) {
+          setPhotoErrorSource(photoSource);
           setPhotoError("");
           return;
         }
 
+        setPhotoErrorSource(photoSource);
         setPhotoError(
           error.response?.data?.message ||
             error.message ||
@@ -90,7 +96,7 @@ export default function StudentPhoto({
         viewRequestRef.current += 1;
       }
     };
-  }, [studentId, photoKey]);
+  }, [studentId, photoKey, photoSource]);
 
   const clearPreview = () => {
     if (previewUrlRef.current) {
@@ -141,6 +147,7 @@ export default function StudentPhoto({
 
       viewRequestRef.current += 1;
       setPhotoUrl("");
+      setPhotoUrlSource("");
       const viewResponse = await getStudentPhotoViewUrl(studentId);
       const viewUrl = viewResponse.data?.viewUrl;
       if (!viewUrl) {
@@ -149,7 +156,9 @@ export default function StudentPhoto({
 
       if (mountedRef.current) {
         setPhotoUrl(viewUrl);
+        setPhotoUrlSource(`${studentId}:${savedPhotoKey}`);
         setFailedUrl("");
+        setPhotoErrorSource("");
         setPhotoError("");
         toast.success("Student photo updated.");
       }
@@ -159,6 +168,7 @@ export default function StudentPhoto({
           error.response?.data?.message ||
           error.message ||
           "Unable to upload this student's photo.";
+        setPhotoErrorSource(photoSource);
         setPhotoError(message);
         toast.error(message);
       }
@@ -168,7 +178,10 @@ export default function StudentPhoto({
     }
   };
 
-  const displayedUrl = previewUrl || photoUrl;
+  const sourcePhotoUrl = photoUrlSource === photoSource ? photoUrl : "";
+  const displayedUrl = previewUrl || sourcePhotoUrl;
+  const sourcePhotoError =
+    photoErrorSource === photoSource ? photoError : "";
   const showImage = displayedUrl && failedUrl !== displayedUrl;
   const initials = [student?.firstName, student?.lastName]
     .map((name) => name?.trim()?.[0] || "")
@@ -242,14 +255,14 @@ export default function StudentPhoto({
             )}
             {uploading || uploadInProgress
               ? "Uploading..."
-              : photoUrl || previewUrl
+              : sourcePhotoUrl || previewUrl
                 ? "Change photo"
                 : "Upload photo"}
           </button>
         </>
       )}
 
-      {photoError && !displayOnly && (
+      {sourcePhotoError && !displayOnly && (
         <p
           role="status"
           aria-live="polite"
@@ -257,7 +270,7 @@ export default function StudentPhoto({
             isHero ? "text-rose-100" : "text-rose-600"
           }`}
         >
-          {photoError}
+          {sourcePhotoError}
         </p>
       )}
     </div>
